@@ -1,10 +1,30 @@
 """TLI: atualizador diário de interesse de busca. Sem chave, não publica ranking fictício."""
-import argparse, json, os, sys, statistics, datetime as dt, urllib.request, urllib.parse, math, re
+import argparse, json, os, sys, statistics, datetime as dt, urllib.request, urllib.parse, math, re, unicodedata
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 ZONE=dt.timezone(dt.timedelta(hours=-3)); GROUPS=('infantil','adulto')
 DAILY_LIMIT=6
-ANCHORS={'infantil':'boneca de pano','adulto':'artesanato em feltro'}
+# Apenas mensagens próprias e conhecidas; nunca registrar resposta bruta ou chave.
+SAFE_ERRORS={
+ 'resposta excede limite','conta: resposta excede limite',
+ 'plano gratuito ou saldo insuficiente/não confirmado',
+ 'provedor sem resposta válida','data duplicada','valor inválido',
+ 'série incompleta','menos de 20 dias comparáveis','referência comum insuficiente',
+ 'períodos diferentes','período desatualizado ou fora da janela',
+ 'limite diário atingido','data mudou durante a rodada','categoria sem dados positivos',
+}
+class BatchError(ValueError):
+ def __init__(self,group,batch,cause):
+  self.group=group;self.batch=batch;self.cause=cause
+  super().__init__('lote inválido')
+def safe_error(exc):
+ if isinstance(exc,BatchError):
+  return f'{exc.group} lote {exc.batch}: {safe_error(exc.cause)}'
+ if type(exc) is ValueError and str(exc) in SAFE_ERRORS: return str(exc)
+ return type(exc).__name__
+# Referência que passou nos três lotes infantis da primeira coleta real.
+# A adequação à categoria adulto ainda exige validação no provedor.
+ANCHORS={'infantil':'boneca de pano','adulto':'boneca de pano'}
 def now(): return dt.datetime.now(ZONE)
 def read(p): return json.loads(p.read_text(encoding='utf8'))
 def atomic(p,text):
@@ -40,16 +60,21 @@ def reserve(root=ROOT,today=None,token=None):
  save(root,snap)
  return True
 
+def term_key(term):
+ return ' '.join(unicodedata.normalize('NFC',term).casefold().split())
 def scores(payload,terms):
  if payload.get('error') or payload.get('search_metadata',{}).get('status')!='Success': raise ValueError('provedor sem resposta válida')
  series=payload['interest_over_time']['timeline_data']; days={}; totals={t:[] for t in terms}
+ keys={term_key(t):t for t in terms}
+ if len(keys)!=len(terms): raise ValueError('valor inválido')
  for point in series:
   if point.get('is_partial') or point.get('isPartial'): continue
   stamp=str(point['timestamp'])
   if stamp in days: raise ValueError('data duplicada')
   row={}
   for item in point['values']:
-   t=item['query']; v=item['extracted_value']
+   t=keys.get(term_key(item['query'])); v=item['extracted_value']
+   if 'query_index' in item and (type(item['query_index']) is not int or not 0<=item['query_index']<len(terms) or terms[item['query_index']]!=t): raise ValueError('valor inválido')
    if t not in totals or t in row or type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=100: raise ValueError('valor inválido')
    row[t]=v
   if set(row)!=set(terms): raise ValueError('série incompleta')
@@ -65,11 +90,15 @@ def rank(catalog,fetch,start,end):
  for group in GROUPS:
   items=[x for x in catalog if x['group']==group]; ratios={}; dates=None
   for i in range(0,len(items),4):
-   chunk=items[i:i+4]; terms=[ANCHORS[group]]+[x['term'] for x in chunk]; val,days=scores(fetch(terms,start,end),terms)
-   if dates is not None and dates!=days: raise ValueError('períodos diferentes')
-   observed=[dt.datetime.fromtimestamp(int(x),dt.timezone.utc).date() for x in days]
-   if min(observed)<start or max(observed)>end or max(observed)<end-dt.timedelta(days=2): raise ValueError('período desatualizado ou fora da janela')
-   dates=days; ratios.update({x['id']:val[x['term']] for x in chunk})
+   chunk=items[i:i+4]; terms=[ANCHORS[group]]+[x['term'] for x in chunk]
+   try:
+    val,days=scores(fetch(terms,start,end),terms)
+    if dates is not None and dates!=days: raise ValueError('períodos diferentes')
+    observed=[dt.datetime.fromtimestamp(int(x),dt.timezone.utc).date() for x in days]
+    if min(observed)<start or max(observed)>end or max(observed)<end-dt.timedelta(days=2): raise ValueError('período desatualizado ou fora da janela')
+    dates=days; ratios.update({x['id']:val[x['term']] for x in chunk})
+   except Exception as exc:
+    raise BatchError(group,i//4+1,exc) from None
   best=sorted(((k,v) for k,v in ratios.items() if v>0),key=lambda p:(-p[1],p[0]))[:10]
   out[group]=[dict(id=k,score=round(v,6)) for k,v in best]
  return out
@@ -104,9 +133,11 @@ def run(root=ROOT,fetch=None,today=None,token=None,account_fetch=None):
   result=rank(catalog,limited,start,end)
   if not all(result.get(g) for g in GROUPS): raise ValueError('categoria sem dados positivos')
   snap.update(updated=day,start=str(start),end=str(end),groups=result,status='ok',source='Google Trends via SerpApi')
+  snap.pop('failure',None)
  except Exception as exc:
   snap['status']='sem_dados' if not snap.get('updated') else 'desatualizado'
-  print('Atualização indisponível:',type(exc).__name__,file=sys.stderr)
+  snap['failure']={'date':day,'reason':safe_error(exc),'attempted':quota['attempted']}
+  print('Atualização indisponível:',safe_error(exc),file=sys.stderr)
  save(root,snap);render(catalog,snap,root/'site'/'index.html');return snap['status']
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--gerar',action='store_true');p.add_argument('--reservar');p.add_argument('--reserva');a=p.parse_args()
