@@ -1,1 +1,75 @@
-
+name: Atualizar TLI e publicar
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: tli-diario
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testar
+        run: |
+          mkdir -p site
+          python -m unittest -q test_atualizar test_publicacao test_cota
+      - name: Reservar e persistir a cota antes de consultar
+        id: reservar
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: |
+          token="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          set +e
+          python atualizar.py --reservar "$token"
+          rc=$?
+          set -e
+          if [ "$rc" = 3 ]; then
+            echo 'permitido=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          git config user.name 'TLI bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dados.json
+          git commit -m 'Reservar cota diária do TLI'
+          git push
+          echo 'permitido=true' >> "$GITHUB_OUTPUT"
+      - name: Consultar dados somente após persistência da reserva
+        if: steps.reservar.outputs.permitido == 'true'
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: python atualizar.py --reserva "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Preservar último ranking e consumo antes de validar publicação
+        run: |
+          python atualizar.py --gerar
+          git config user.name 'TLI bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dados.json site/index.html
+          if ! git diff --cached --quiet; then
+            git commit -m 'Atualização diária do TLI'
+            git push
+          fi
+      - name: Validar publicação
+        run: python validar_publicacao.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
