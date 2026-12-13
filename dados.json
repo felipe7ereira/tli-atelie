@@ -7,8 +7,8 @@
   "quota": {
     "date": "2026-12-13",
     "reserved": 6,
-    "attempted": 0,
-    "started": false,
+    "attempted": 4,
+    "started": true,
     "token": "49100112243-1"
   }
 }
