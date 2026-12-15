@@ -1,14 +1,65 @@
 {
-  "status": "sem_dados",
-  "updated": null,
+  "status": "ok",
+  "updated": "2026-12-15",
   "attempt": "2026-12-15",
-  "groups": {},
-  "source": null,
+  "groups": {
+    "infantil": [
+      {
+        "id": "elefante",
+        "score": 0.026856
+      },
+      {
+        "id": "tiara",
+        "score": 0.020217
+      },
+      {
+        "id": "boneca",
+        "score": 0.002959
+      }
+    ],
+    "adulto": [
+      {
+        "id": "guirlanda",
+        "score": 0.032051
+      },
+      {
+        "id": "necessaire",
+        "score": 0.021696
+      },
+      {
+        "id": "chaveiro",
+        "score": 0.004438
+      },
+      {
+        "id": "bolsa",
+        "score": 0.003452
+      },
+      {
+        "id": "flores",
+        "score": 0.003452
+      },
+      {
+        "id": "natal",
+        "score": 0.00316
+      },
+      {
+        "id": "mesa",
+        "score": 0.00158
+      },
+      {
+        "id": "peso",
+        "score": 0.000986
+      }
+    ]
+  },
+  "source": "Google Trends via SerpApi",
   "quota": {
     "date": "2026-12-15",
     "reserved": 6,
-    "attempted": 0,
-    "started": false,
+    "attempted": 6,
+    "started": true,
     "token": "49490882208-1"
-  }
+  },
+  "start": "2026-11-14",
+  "end": "2026-12-13"
 }
