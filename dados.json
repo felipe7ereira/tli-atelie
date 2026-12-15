@@ -1,14 +1,14 @@
 {
   "status": "sem_dados",
   "updated": null,
-  "attempt": "2026-12-13",
+  "attempt": "2026-12-15",
   "groups": {},
   "source": null,
   "quota": {
-    "date": "2026-12-13",
+    "date": "2026-12-15",
     "reserved": 6,
-    "attempted": 4,
-    "started": true,
-    "token": "49100112243-1"
+    "attempted": 0,
+    "started": false,
+    "token": "49490882208-1"
   }
 }
