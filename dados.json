@@ -1,7 +1,7 @@
 {
-  "status": "ok",
+  "status": "desatualizado",
   "updated": "2026-12-19",
-  "attempt": "2026-12-19",
+  "attempt": "2026-12-20",
   "groups": {
     "infantil": [
       {
@@ -30,11 +30,11 @@
   },
   "source": "Google Trends via SerpApi",
   "quota": {
-    "date": "2026-12-19",
+    "date": "2026-12-20",
     "reserved": 6,
-    "attempted": 6,
-    "started": true,
-    "token": "50505125516-1"
+    "attempted": 0,
+    "started": false,
+    "token": "50645493455-1"
   },
   "start": "2026-11-18",
   "end": "2026-12-17"
