@@ -1,30 +1,34 @@
 {
-  "status": "desatualizado",
-  "updated": "2026-12-21",
+  "status": "ok",
+  "updated": "2026-12-22",
   "attempt": "2026-12-22",
   "groups": {
     "infantil": [
       {
         "id": "boneca",
-        "score": 0.004857
-      },
-      {
-        "id": "bichos",
-        "score": 0.002914
+        "score": 0.000945
       }
     ],
     "adulto": [
       {
         "id": "necessaire",
-        "score": 0.022341
+        "score": 0.017478
       },
       {
         "id": "chaveiro",
-        "score": 0.005828
+        "score": 0.006613
+      },
+      {
+        "id": "flores",
+        "score": 0.004251
       },
       {
         "id": "guirlanda",
-        "score": 0.003885
+        "score": 0.002834
+      },
+      {
+        "id": "natal",
+        "score": 0.001417
       }
     ]
   },
@@ -32,10 +36,10 @@
   "quota": {
     "date": "2026-12-22",
     "reserved": 6,
-    "attempted": 0,
-    "started": false,
+    "attempted": 6,
+    "started": true,
     "token": "51124917822-1"
   },
-  "start": "2026-11-20",
-  "end": "2026-12-19"
+  "start": "2026-11-21",
+  "end": "2026-12-20"
 }
