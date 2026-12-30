@@ -1,30 +1,26 @@
 {
-  "status": "desatualizado",
-  "updated": "2026-12-29",
+  "status": "ok",
+  "updated": "2026-12-30",
   "attempt": "2026-12-30",
   "groups": {
     "infantil": [
       {
         "id": "boneca",
-        "score": 0.002069
+        "score": 0.001157
       }
     ],
     "adulto": [
       {
         "id": "necessaire",
-        "score": 0.013451
-      },
-      {
-        "id": "bolsa",
-        "score": 0.001552
+        "score": 0.007523
       },
       {
         "id": "chaveiro",
-        "score": 0.001552
+        "score": 0.005208
       },
       {
-        "id": "flores",
-        "score": 0.001035
+        "id": "bolsa",
+        "score": 0.001736
       }
     ]
   },
@@ -32,10 +28,10 @@
   "quota": {
     "date": "2026-12-30",
     "reserved": 6,
-    "attempted": 0,
-    "started": false,
+    "attempted": 6,
+    "started": true,
     "token": "52805522441-1"
   },
-  "start": "2026-11-28",
-  "end": "2026-12-27"
+  "start": "2026-11-29",
+  "end": "2026-12-28"
 }
